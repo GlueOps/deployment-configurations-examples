@@ -9,7 +9,8 @@ ingress:
   enabled: true
   ingressClassName: public-traefik
   annotations:
-    traefik.ingress.kubernetes.io/router.middlewares: nonprod-traefik-ingress-mw-headers@kubernetescrd
+    # app chart 0.20.0+ renders annotation values with tpl, so the namespace prefix follows the deployment namespace.
+    traefik.ingress.kubernetes.io/router.middlewares: '{{ .Release.Namespace }}-traefik-ingress-mw-headers@kubernetescrd'
   entries:
     - name: public
       hosts:

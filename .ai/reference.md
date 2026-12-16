@@ -88,19 +88,20 @@ TCP IngressRoutes (`IngressRouteTCP`) typically use only `websecure`.
 
 ### 1. Ingress annotations are NOT tpl-rendered
 
-The `app` Helm chart iterates `ingress.annotations` with `range` and quotes the values. It does **not** call `tpl`. This means `{{ }}` expressions inside annotation values are rendered as literal strings, not evaluated.
+From `app` chart 0.20.0 the chart renders string values in `ingress.annotations` (and per-entry `annotations`) with `tpl`. Older versions quote them verbatim, so `{{ }}` expressions ship as literal text.
 
-**Impact:** When referencing a Traefik Middleware from a standard Ingress annotation, you must hardcode the namespace:
+**Impact:** When referencing a Traefik Middleware from a standard Ingress annotation, quote the value so YAML does not parse the braces as a map:
 
 ```yaml
-# ❌ Won't work — rendered literally
-traefik.ingress.kubernetes.io/router.middlewares: {{ include "app.namespace" . }}-my-middleware@kubernetescrd
+# ✅ chart 0.20.0+ — follows the deployment namespace
+traefik.ingress.kubernetes.io/router.middlewares: '{{ .Release.Namespace }}-my-middleware@kubernetescrd'
 
-# ✅ Works — hardcoded namespace
+# ✅ any chart version — hardcoded namespace
 traefik.ingress.kubernetes.io/router.middlewares: nonprod-my-middleware@kubernetescrd
-```
 
-**Recommendation:** Prefer IngressRoute CRDs (Pattern A) over standard Ingress when middleware is involved.
+# ❌ unquoted braces are a YAML flow mapping, not a string
+traefik.ingress.kubernetes.io/router.middlewares: {{ include "app.namespace" . }}-my-middleware@kubernetescrd
+```
 
 ### 2. customResources don't inherit metadata
 
