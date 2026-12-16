@@ -170,21 +170,19 @@ Three apps — `traefik-ingress-middleware`, `traefik-ingress-tls` and `traefik-
 ```yaml
 ingress:
   annotations:
-    traefik.ingress.kubernetes.io/router.middlewares: nonprod-traefik-ingress-mw-headers@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: '{{ .Release.Namespace }}-traefik-ingress-mw-headers@kubernetescrd'
 ```
 
-**The `nonprod` prefix in the annotation value is hardcoded** because Ingress annotations are **not** processed through Helm's `tpl` function. The format is `<namespace>-<middleware-name>@kubernetescrd`.
+The format is `<namespace>-<middleware-name>@kubernetescrd`. From `app` chart **0.20.0** Ingress annotation values are processed through Helm's `tpl`, so `{{ .Release.Namespace }}` resolves to the deployment namespace (keep the value quoted). On older chart versions the value ships literally and the namespace must be hardcoded, e.g. `nonprod-traefik-ingress-mw-headers@kubernetescrd`.
 
-**If your apps deploy to a namespace other than `nonprod`**, you must manually update the namespace prefix in these annotation values.
-
-> **Recommendation:** For full portability, prefer **IngressRoute** (CRD) examples over standard Ingress when middleware is involved. IngressRoute resources are defined inside `customResources`, which _are_ processed through `tpl`, so all template expressions work.
+> **Note:** IngressRoute (CRD) examples never had this limitation: they are defined inside `customResources`, which have always been processed through `tpl`.
 
 ---
 
 ## Prerequisites
 
 - **GlueOps Platform** with a configured captain cluster
-- **Helm chart:** [`app`](https://github.com/GlueOps/project-template-helm-chart-app) v0.10.0+
+- **Helm chart:** [`app`](https://github.com/GlueOps/project-template-helm-chart-app) v0.10.0+ (v0.20.0+ for the templated middleware annotations in the three standard-Ingress examples)
 - **Traefik:** IngressClass `public-traefik` available on the cluster
 - **DNS:** Wildcard record `*.apps.<captain_domain>` resolving to the Traefik load balancer (managed automatically by the platform via external-dns)
 

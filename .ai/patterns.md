@@ -153,7 +153,7 @@ ingress:
   enabled: true
   ingressClassName: public-traefik
   annotations:
-    traefik.ingress.kubernetes.io/router.middlewares: <namespace>-<middleware-name>@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: '{{ .Release.Namespace }}-<middleware-name>@kubernetescrd'   # chart 0.20.0+
   entries:
     - name: public
       hosts:
